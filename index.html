@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Đăng nhập | May đo · ePoints</title>
+<style>
+:root{--blue:#0067ac;--blue-d:#00558e;--blue-50:#e8f1f8;--bg:#f5f7f9;--surface:#fff;--line:#d5dde6;--text:#1e293b;--text-2:#526074;--red:#d6281f}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:grid;place-items:center;padding:1.5rem;background:var(--bg);color:var(--text);font:400 1rem/1.6 Roboto,-apple-system,"Segoe UI",Arial,sans-serif}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px;border-radius:4px}
+[hidden]{display:none!important}
+.card{width:100%;max-width:24rem;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:2rem;display:grid;gap:1.25rem}
+h1{margin:0;font-size:1.5rem;line-height:1.25}
+.sub{margin:0;color:var(--text-2)}
+.field{display:grid;gap:.375rem}
+label{font-weight:500}
+input{min-height:2.75rem;padding:.5rem .75rem;border:1px solid var(--line);border-radius:6px;font:inherit;color:inherit;background:#fff}
+input:focus{border-color:var(--blue);outline:none;box-shadow:0 0 0 3px var(--blue-50)}
+.btn{min-height:2.75rem;padding:.5rem 1rem;border:1px solid var(--blue);border-radius:6px;background:var(--blue);color:#fff;font:inherit;font-weight:500;cursor:pointer}
+.btn:hover{background:var(--blue-d)}
+.err{margin:0;color:var(--red);font-weight:500}
+</style>
+</head>
+<body>
+<main class="card">
+<div><h1>May đo · ePoints</h1><p class="sub">Đăng nhập để xem tài liệu bàn giao</p></div>
+<form id="f" novalidate>
+<div style="display:grid;gap:1rem">
+<div class="field"><label for="u">Tên đăng nhập</label><input id="u" name="u" autocomplete="username" required autofocus></div>
+<div class="field"><label for="p">Mật khẩu</label><input id="p" name="p" type="password" autocomplete="current-password" required></div>
+<p class="err" id="e" role="alert" hidden>Sai tên đăng nhập hoặc mật khẩu.</p>
+<button class="btn" type="submit">Đăng nhập</button>
+</div>
+</form>
+</main>
+<script>
+(function(){
+  var KEY='maydo-auth', USER='maydo', HASH='b4b7219aa6c3fa97bb559e758b769a9a9a29f4f53408de23e6e387762f9d7d15';
+  if(sessionStorage.getItem(KEY)===HASH){location.replace('app.html');return}
+  function sha256(s){return crypto.subtle.digest('SHA-256',new TextEncoder().encode(s)).then(function(b){return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,'0')}).join('')})}
+  document.getElementById('f').addEventListener('submit',function(ev){
+    ev.preventDefault();
+    var u=document.getElementById('u').value.trim(), p=document.getElementById('p').value, e=document.getElementById('e');
+    sha256(p).then(function(h){
+      if(u===USER&&h===HASH){sessionStorage.setItem(KEY,h);location.replace('app.html')}
+      else{e.hidden=false;document.getElementById('p').select()}
+    });
+  });
+})();
+</script>
+</body>
+</html>
