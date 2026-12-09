@@ -8,9 +8,12 @@
 <style>
 :root{--blue:#0067ac;--blue-d:#00558e;--blue-50:#e8f1f8;--bg:#f5f7f9;--surface:#fff;--line:#d5dde6;--text:#1e293b;--text-2:#526074;--red:#d6281f}
 *{box-sizing:border-box}
-body{margin:0;min-height:100vh;display:grid;place-items:center;padding:1.5rem;background:var(--bg);color:var(--text);font:400 1rem/1.6 Roboto,-apple-system,"Segoe UI",Arial,sans-serif}
+html,body{height:100%}
+body{margin:0;color:var(--text);font:400 1rem/1.6 Roboto,-apple-system,"Segoe UI",Arial,sans-serif}
 :focus-visible{outline:3px solid var(--blue);outline-offset:2px;border-radius:4px}
 [hidden]{display:none!important}
+/* đăng nhập */
+#login{min-height:100%;display:grid;place-items:center;padding:1.5rem;background:var(--bg)}
 .card{width:100%;max-width:24rem;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:2rem;display:grid;gap:1.25rem}
 h1{margin:0;font-size:1.5rem;line-height:1.25}
 .sub{margin:0;color:var(--text-2)}
@@ -21,33 +24,93 @@ input:focus{border-color:var(--blue);outline:none;box-shadow:0 0 0 3px var(--blu
 .btn{min-height:2.75rem;padding:.5rem 1rem;border:1px solid var(--blue);border-radius:6px;background:var(--blue);color:#fff;font:inherit;font-weight:500;cursor:pointer}
 .btn:hover{background:var(--blue-d)}
 .err{margin:0;color:var(--red);font-weight:500}
+/* khung tài liệu */
+#app{height:100%;display:flex;flex-direction:column}
+.bar{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:.5rem 1rem;padding:.5rem clamp(1rem,2vw,2.5rem);background:var(--surface);border-bottom:1px solid var(--line)}
+.brand{font-weight:700;margin-right:auto}
+.tabs{display:flex;gap:.25rem;background:var(--blue-50);padding:.25rem;border-radius:8px}
+.tab{min-height:2.5rem;padding:.375rem 1rem;border:0;border-radius:6px;background:transparent;color:var(--blue-d);font:inherit;font-weight:500;cursor:pointer}
+.tab[aria-selected="true"]{background:var(--blue);color:#fff}
+.out{min-height:2.5rem;padding:.375rem 1rem;border:1px solid var(--blue);border-radius:6px;background:#fff;color:var(--blue);font:inherit;cursor:pointer}
+.out:hover{background:var(--blue-50)}
+.view{flex:1;position:relative}
+.view iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 </style>
 </head>
 <body>
-<main class="card">
+<main id="login" hidden>
+<div class="card">
 <div><h1>May đo · ePoints</h1><p class="sub">Đăng nhập để xem tài liệu bàn giao</p></div>
 <form id="f" novalidate>
 <div style="display:grid;gap:1rem">
-<div class="field"><label for="u">Tên đăng nhập</label><input id="u" name="u" autocomplete="username" required autofocus></div>
+<div class="field"><label for="u">Tên đăng nhập</label><input id="u" name="u" autocomplete="username" required></div>
 <div class="field"><label for="p">Mật khẩu</label><input id="p" name="p" type="password" autocomplete="current-password" required></div>
 <p class="err" id="e" role="alert" hidden>Sai tên đăng nhập hoặc mật khẩu.</p>
 <button class="btn" type="submit">Đăng nhập</button>
 </div>
 </form>
+</div>
 </main>
+<div id="app" hidden>
+<header class="bar">
+<span class="brand">May đo · ePoints</span>
+<div class="tabs" role="tablist" aria-label="Chọn trang">
+<button class="tab" role="tab" id="t-hd" aria-controls="v-hd" data-tab="hd">Hướng dẫn sử dụng</button>
+<button class="tab" role="tab" id="t-pt" aria-controls="v-pt" data-tab="pt">Prototype</button>
+</div>
+<button class="out" type="button" id="out">Đăng xuất</button>
+</header>
+<div class="view">
+<iframe id="v-hd" role="tabpanel" aria-labelledby="t-hd" title="Hướng dẫn sử dụng" data-src="huong-dan-su-dung.html"></iframe>
+<iframe id="v-pt" role="tabpanel" aria-labelledby="t-pt" title="Prototype" name="maydo-prototype" data-src="maydo-prototype-v4.html#/" hidden></iframe>
+</div>
+</div>
 <script>
 (function(){
   var KEY='maydo-auth', USER='maydo', HASH='b4b7219aa6c3fa97bb559e758b769a9a9a29f4f53408de23e6e387762f9d7d15';
-  if(sessionStorage.getItem(KEY)===HASH){location.replace('app.html');return}
+  var login=document.getElementById('login'), app=document.getElementById('app'), tabs=document.querySelectorAll('.tab');
+
+  function authed(){try{return sessionStorage.getItem(KEY)===HASH}catch(_){return false}}
   function sha256(s){return crypto.subtle.digest('SHA-256',new TextEncoder().encode(s)).then(function(b){return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,'0')}).join('')})}
+
+  function show(k){
+    tabs.forEach(function(t){var on=t.dataset.tab===k;t.setAttribute('aria-selected',on);t.tabIndex=on?0:-1;document.getElementById(t.getAttribute('aria-controls')).hidden=!on});
+    history.replaceState(null,'','#'+k);
+  }
+
+  function openApp(){
+    login.hidden=true;app.hidden=false;document.title='May đo · ePoints';
+    document.querySelectorAll('iframe[data-src]').forEach(function(f){if(!f.getAttribute('src'))f.src=f.dataset.src});
+    show(location.hash==='#pt'?'pt':'hd');
+  }
+
+  function openLogin(){
+    app.hidden=true;login.hidden=false;document.title='Đăng nhập | May đo · ePoints';
+    document.getElementById('u').focus();
+  }
+
   document.getElementById('f').addEventListener('submit',function(ev){
     ev.preventDefault();
     var u=document.getElementById('u').value.trim(), p=document.getElementById('p').value, e=document.getElementById('e');
     sha256(p).then(function(h){
-      if(u===USER&&h===HASH){sessionStorage.setItem(KEY,h);location.replace('app.html')}
+      if(u===USER&&h===HASH){sessionStorage.setItem(KEY,h);openApp()}
       else{e.hidden=false;document.getElementById('p').select()}
     });
   });
+
+  tabs.forEach(function(t){t.addEventListener('click',function(){show(t.dataset.tab)})});
+  document.querySelector('.tabs').addEventListener('keydown',function(e){
+    if(e.key!=='ArrowLeft'&&e.key!=='ArrowRight')return;
+    var n=document.querySelector('.tab[aria-selected="false"]');show(n.dataset.tab);n.focus();
+  });
+  document.getElementById('v-hd').addEventListener('load',function(){
+    try{this.contentDocument.addEventListener('click',function(e){
+      var a=e.target.closest&&e.target.closest('a[target="maydo-prototype"]');if(a)show('pt');
+    })}catch(_){}
+  });
+  document.getElementById('out').addEventListener('click',function(){sessionStorage.removeItem(KEY);location.replace('index.html')});
+
+  if(authed())openApp();else openLogin();
 })();
 </script>
 </body>

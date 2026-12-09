@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Flow quy trình may đo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: tài liệu vận hành, rõ ràng, bình tĩnh
+   IDEA: sơ đồ quy trình dán tường xưởng, chốt chặn đánh dấu đỏ
+   PICTURE: flow tổng 17 bước + flow chi tiết khâu cuối có nhánh thất lạc → may lại
+   COLOUR and TYPE: theo hướng dẫn sẵn có: xanh #0067ac, đỏ #d6281f, Roboto
+   LAYOUT: kết luận → flow tổng → khâu cuối → bảng chốt chặn → quy tắc */
+:root{color-scheme:light dark;--bg:light-dark(#f5f7f9,#0f1720);--sf:light-dark(#fff,#16212c);--ink:light-dark(#1e293b,#e6edf3);--ink2:light-dark(#526074,#9fb0c2);--line:light-dark(#d5dde6,#2c3a48);--blue:light-dark(#0067ac,#5aaef0);--blue50:light-dark(#e8f1f8,#13314a);--red:light-dark(#d6281f,#ff6b61);--red50:light-dark(#fdecea,#3a1a18);--grn:light-dark(#1d7a45,#58c48a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Roboto,-apple-system,"Segoe UI",Arial,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1100px;margin:0 auto}
+h1{font-size:clamp(28px,4vw,42px);line-height:1.1;margin:0 0 12px;text-wrap:balance}
+h2{font-size:24px;line-height:1.2;margin:0 0 10px;text-wrap:balance}
+p{max-width:70ch;margin:0 0 12px}
+.sub{color:var(--ink2)}
+nav.scroll{display:flex;gap:8px;padding:10px max(5vw,16px);background:var(--sf);border-bottom:1px solid var(--line);white-space:nowrap}
+nav a{color:var(--blue);text-decoration:none;padding:8px 12px;border-radius:6px;font-weight:500;flex:none}
+nav a:hover{background:var(--blue50)}
+@media(min-width:900px){nav.scroll{position:sticky;top:0;z-index:2}}
+.top{background:var(--blue);color:#fff}
+.top .sub{color:#d7e8f5}
+.kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-top:20px}
+.kpi div{background:rgba(255,255,255,.12);border-radius:8px;padding:12px 14px}
+.kpi b{display:block;font-size:22px}
+figure{margin:16px 0 0;background:var(--sf);border:1px solid var(--line);border-radius:8px;padding:12px}
+figcaption{color:var(--ink2);font-size:14px;margin-top:8px}
+.scroll{overflow-x:auto}
+.fig svg{display:block;width:100%;height:auto;min-width:760px;color:var(--ink)}
+.legend{display:flex;flex-wrap:wrap;gap:16px;font-size:14px;color:var(--ink2);margin-top:8px}
+.legend span::before{content:"";display:inline-block;width:14px;height:14px;border-radius:3px;margin-right:6px;vertical-align:-2px;border:2px solid var(--c);background:var(--f,transparent)}
+table{width:100%;border-collapse:collapse;background:var(--sf);border:1px solid var(--line);border-radius:8px;font-size:15px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{background:var(--blue50);font-weight:500}
+.tag{display:inline-block;white-space:nowrap;font-size:13px;font-weight:700;color:var(--red);background:var(--red50);border-radius:4px;padding:1px 8px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px;margin-top:16px}
+.card{background:var(--sf);border:1px solid var(--line);border-radius:8px;padding:16px 18px}
+.card h3{margin:0 0 6px;font-size:17px}
+.card ul,.card ol{margin:0;padding-left:20px}
+.card li{margin:4px 0}
+.alert{border-left:4px solid var(--red)}
+.note{font-size:14px;color:var(--ink2);margin-top:10px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;font-weight:500}.stack td:empty{display:none}}
+html{scroll-padding-top:72px}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="band top"><div class="wrap">
+<h1>Quy trình may đo: 17 bước, thêm 4 chốt kiểm đếm ở khâu giao</h1>
+<p class="sub">Hiện tại hàng được ký nhận theo gói của khoa, không theo từng người mặc. Đơn tự đóng ngay khi gói được giao. Vì vậy chiếc bị thiếu giữa lúc đóng gói và lúc đến tay người mặc không được ai phát hiện. Đề xuất: quét QR từng chiếc ở 4 điểm, ký nhận theo người mặc, và thêm luồng <b>Thất lạc → may lại</b>.</p>
+<div class="kpi">
+<div><b>17 bước · 7 mốc</b>Từ deal đến đóng đơn</div>
+<div><b>4 chốt kiểm đếm</b>Đóng gói, xuất kho, bàn giao, phát</div>
+<div><b>Chiếc -L1</b>May lại chiếc mất, dùng lại số đo và thẻ bài</div>
+</div>
+</div></header>
+
+<nav class="scroll" aria-label="Mục lục">
+<a href="#tong">Flow tổng</a><a href="#buoc">17 bước</a><a href="#cuoi">Khâu cuối</a><a href="#chot">4 chốt</a><a href="#matl">Xử lý mất hàng</a><a href="#quytac">Quy tắc hệ thống</a>
+</nav>
+
+<section class="band" id="tong"><div class="wrap">
+<h2>Flow tổng</h2>
+<p class="sub">Đọc từ trên xuống, theo 3 cột. Ô viền đỏ là phần đề xuất thêm để chặn mất hàng.</p>
+<figure>
+<div class="scroll fig"><svg id="f1" viewBox="0 0 1000 520" role="img" aria-label="Quy trình may đo 17 bước từ tạo đơn đến đóng đơn, có thêm chốt quét khi đóng gói và ký nhận theo từng người mặc"></svg></div>
+<div class="legend"><span style="--c:var(--blue);--f:var(--blue50)">Mốc của đơn</span><span style="--c:var(--line)">Bước thường</span><span style="--c:var(--red);--f:var(--red50)">Đề xuất thêm</span><span style="--c:var(--ink2)">Nét đứt: quay lại</span></div>
+<figcaption>Hình 1. Phần 1 chuẩn bị người mặc và số đo. Phần 2 sản xuất. Phần 3 hoàn thiện, kiểm và giao. Mất hàng xảy ra ở Phần 3.</figcaption>
+</figure>
+</div></section>
+
+<section class="band" id="buoc" style="padding-top:0"><div class="wrap">
+<h2>Tóm tắt 17 bước</h2>
+<table class="stack">
+<thead><tr><th>Bước</th><th>Người làm</th><th>Việc chính</th><th>Hệ thống tự làm</th></tr></thead>
+<tbody id="steps"></tbody>
+</table>
+<p class="note">Hình thức nhận mỗi món: <b>May đo</b> đi qua bước 8 đến 17. <b>Cấp vải</b> chỉ giao vải ở bước 17. <b>Nhận tiền</b> chỉ ghi nhận trên đơn.</p>
+</div></section>
+
+<section class="band" id="cuoi" style="padding-top:0"><div class="wrap">
+<h2>Vì sao hàng mất ở khâu cuối</h2>
+<div class="grid2">
+<div class="card alert"><h3>Lỗ hổng trong quy trình hiện tại</h3>
+<ul>
+<li>QC đạt thì chiếc <b>tự vào gói</b> theo khoa. Không ai quét lại từng chiếc khi bỏ vào túi.</li>
+<li>Phiếu giao ký nhận <b>theo gói</b>, chỉ có tổng số chiếc. Không biết người mặc nào thiếu.</li>
+<li>Đại diện khoa tự phát cho người mặc, <b>ngoài hệ thống</b>.</li>
+<li>Giao xong là đơn <b>đóng ngay</b>. Chiếc thiếu phát hiện sau không có chỗ ghi nhận.</li>
+<li>Không có trạng thái <b>Thất lạc</b>. Chỉ có “Hủy – cắt lại” ở QC, không dùng được khi hàng đã qua QC.</li>
+</ul></div>
+<div class="card"><h3>Hướng xử lý</h3>
+<ul>
+<li>Mỗi chiếc đã có mã riêng và thẻ bài người mặc. Dùng mã này để <b>quét ở 4 chốt</b>.</li>
+<li>Lưu <b>lần quét cuối</b> của mỗi chiếc: ai quét, ở đâu, lúc nào. Khi mất, biết ngay mất ở đoạn nào.</li>
+<li>Biên bản giao in <b>danh sách từng người mặc</b> và từng chiếc.</li>
+<li>Thêm trạng thái <b>Thất lạc</b> và chiếc thay thế <b>-L1</b>, đi lại từ lệnh cắt bổ sung.</li>
+<li>Đơn chỉ đóng khi <b>mọi chiếc</b>, kể cả chiếc may lại, đã có người nhận ký.</li>
+</ul></div>
+</div>
+
+<figure id="matl">
+<div class="scroll fig"><svg id="f2" viewBox="0 0 960 1050" role="img" aria-label="Khâu cuối: 4 chốt quét từ đóng gói đến phát người mặc; chiếc thiếu chuyển Thất lạc, tìm trong 48 giờ, không thấy thì xác định trách nhiệm, tạo chiếc thay thế và may lại từ lệnh cắt bổ sung rồi giao bổ sung"></svg></div>
+<figcaption>Hình 2. Khâu cuối và luồng xử lý chiếc bị mất. Cột trái là đường đi bình thường. Cột phải là khi thiếu hàng. Chiếc may lại quay về Chốt 1 như một gói bổ sung.</figcaption>
+</figure>
+</div></section>
+
+<section class="band" id="chot" style="padding-top:0"><div class="wrap">
+<h2>4 chốt kiểm đếm</h2>
+<table class="stack">
+<thead><tr><th>Chốt</th><th>Ai làm</th><th>Thao tác</th><th>Hệ thống chặn</th></tr></thead>
+<tbody id="chk"></tbody>
+</table>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+<h2>Xử lý khi khách bị mất sản phẩm</h2>
+<div class="grid2">
+<div class="card"><h3>1. Ghi nhận</h3><ol>
+<li>Khi bàn giao hoặc phát thiếu: tick chiếc thiếu, chuyển trạng thái <b>Thất lạc – chờ tìm</b>.</li>
+<li>Khi khách báo mất sau khi đã ký: Quản lý đơn may mở đơn, chọn người mặc, bấm <b>Báo mất</b>, nhập lý do và người báo.</li>
+<li>Đơn chuyển <b>Đang xử lý thất lạc</b>, chưa đóng.</li>
+</ol></div>
+<div class="card"><h3>2. Tìm trong 48 giờ</h3><ol>
+<li>Hệ thống hiện lần quét cuối của chiếc: Chốt 1, 2, 3 hay 4.</li>
+<li>Kho tìm ở đúng đoạn đó: kệ chờ giao, xe giao, tổ hoàn thiện, xưởng gia công.</li>
+<li>Tìm thấy: chiếc về <b>Chờ giao</b>, giao lại từ Chốt 2.</li>
+</ol></div>
+<div class="card"><h3>3. Xác định trách nhiệm</h3>
+<table><thead><tr><th>Lần quét cuối</th><th>Bên chịu</th></tr></thead><tbody>
+<tr><td>Trước Chốt 3 (chưa ký)</td><td>Công ty, may lại miễn phí</td></tr>
+<tr><td>Chốt 3, phát chưa ký</td><td>Theo hợp đồng, mặc định công ty</td></tr>
+<tr><td>Chốt 4, người mặc đã ký</td><td>Khách, may lại có phí</td></tr>
+</tbody></table></div>
+<div class="card"><h3>4. May lại</h3><ol>
+<li>Tạo chiếc thay thế <b>-L1</b> (lần 2 là -L2). Cùng người mặc, cùng thẻ bài, dùng số đo đã duyệt. Không đo lại, trừ khi khách yêu cầu.</li>
+<li>Có phí: tạo <b>Đơn bổ sung</b> liên kết đơn gốc để Kinh doanh báo giá.</li>
+<li>Giám đốc sản xuất phát <b>lệnh cắt bổ sung</b>. Kho xuất vải bổ sung.</li>
+<li>Cắt → gia công → hoàn thiện → QC → Chốt 1 đến 4 như hàng thường.</li>
+</ol></div>
+</div>
+</div></section>
+
+<section class="band" id="quytac" style="padding-top:0"><div class="wrap">
+<h2>Quy tắc hệ thống cần thêm</h2>
+<table class="stack">
+<thead><tr><th>Quy tắc</th><th>Chi tiết</th></tr></thead>
+<tbody>
+<tr><td>Trạng thái chiếc mới</td><td>Đã đóng gói → Đã xuất kho → Đã bàn giao khoa → Đã phát người mặc. Nhánh: Thất lạc – chờ tìm → Đã tìm thấy / Xác nhận mất → Đã thay thế.</td></tr>
+<tr><td>Lịch sử quét</td><td>Mỗi chiếc lưu từng lần quét: mã chiếc, chốt, người quét, thời gian. Không xóa được.</td></tr>
+<tr><td>Mốc “Giao đủ”</td><td>Chỉ đánh khi mọi chiếc còn hiệu lực đã ở trạng thái Đã phát người mặc (hoặc Đã bàn giao khoa nếu khách chọn không phát theo người).</td></tr>
+<tr><td>Đóng đơn</td><td>Không đóng khi còn chiếc Thất lạc hoặc chiếc -L đang may. Đơn bán chỉ sang Đã quyết toán khi đơn đóng.</td></tr>
+<tr><td>Báo mất sau khi đóng đơn</td><td>Mở lại đơn ở trạng thái Đang xử lý thất lạc. Có phí thì đi qua Đơn bổ sung.</td></tr>
+<tr><td>Cảnh báo</td><td>Gói quét chưa đủ quá 24 giờ, chiếc Thất lạc quá 48 giờ: báo Quản lý đơn may và Giám đốc sản xuất.</td></tr>
+<tr><td>Báo cáo</td><td>Số chiếc thất lạc theo đơn, theo chốt, theo người giao. Dùng để tìm đoạn hay mất.</td></tr>
+</tbody></table>
+<p class="note">Các chốt quét, trạng thái Thất lạc và chiếc -L là đề xuất. Prototype v4 hiện chưa có các phần này.</p>
+</div></section>
+
+<script>
+{
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const steps=[
+['1','Tạo đơn từ deal','Kinh doanh','Bấm Tạo đơn hàng trên deal Thành công','',1],
+['2','Nhập người mặc','Quản lý đơn may','Nhập file Excel danh sách','Nhận người cũ, gán món, lập việc đo'],
+['3','Kiểm tra món, ghi chú','Quản lý đơn may','Sửa món, xử lý ghi chú cách nhận',''],
+['4','Phân công đo','Quản lý đơn may','Chia đều việc đo cho nhân viên',''],
+['5','Đo bằng App đo','Nhân viên đo','Nhập số đo, người mặc ký. Vắng / giữ số cũ',''],
+['6','Duyệt số đo','Người duyệt số đo','Duyệt hoặc Trả lại để đo lại',''],
+['7','Chốt danh sách','Quản lý đơn may','Chốt, khóa món và số đo','Đơn bán sang Đã xác nhận',1],
+['8','Duyệt phòng mẫu','Kỹ thuật / GĐ sản xuất','Kiểm định mức, ngoại cỡ, hao hụt','Tạo lệnh cắt; đủ vải tạo phiếu xuất, thiếu vải đề xuất mua',1],
+['9','Nhập vải còn thiếu','Kho','Chọn nhà cung cấp, hoàn thành nhập','Tạo phiếu xuất vải'],
+['10','Phát lệnh cắt','GĐ sản xuất','Phát tất cả lệnh','Trừ vải, tạo mã từng chiếc, gom việc cắt',1],
+['11','Chia việc cắt','Tổ trưởng cắt','Giao việc cho thợ, in thẻ QR',''],
+['12','Cắt và báo số lượng','Thợ cắt','Báo đã cắt trên App cắt',''],
+['13','Nhập vải thực dùng','Tổ trưởng cắt / Kho','Nhập số mét thực dùng','Tạo phiếu nhập trả vải thừa'],
+['14','Giao và nhận gia công','Quản lý đơn may','Giao xưởng, nhận về','Chiếc sang Chờ hoàn thiện',1],
+['15','Hoàn thiện','Tổ hoàn thiện','Quét thẻ bài, báo xong','Chiếc sang Chờ QC'],
+['16','Kiểm hàng (QC)','QC','Đạt / Sửa / Hủy – cắt lại','Hàng đạt tự vào gói theo khoa'],
+['17','Giao hàng','Kho','Tạo phiếu giao, ký nhận','Giao đủ thì đóng đơn, đơn bán Đã quyết toán',1]];
+document.getElementById('steps').innerHTML=steps.map(s=>`<tr><td><b>${esc(s[0])}. ${esc(s[1])}</b>${s[5]?' <span class="tag" style="color:var(--blue);background:var(--blue50)">Mốc</span>':''}</td><td>${esc(s[2])}</td><td>${esc(s[3])}</td><td>${esc(s[4])}</td></tr>`).join('');
+
+const chk=[
+['Chốt 1 · Đóng gói','Kho / QC','Quét QR từng chiếc khi bỏ vào gói của khoa. In nhãn gói kèm danh sách người mặc.','Gói chỉ niêm phong khi quét đủ. Thiếu thì báo chiếc nào và đang ở đâu.'],
+['Chốt 2 · Xuất kho','Kho','Quét nhãn gói khi lên xe. Đối chiếu với phiếu giao.','Không lưu phiếu giao nếu thiếu gói hoặc gói chưa niêm phong.'],
+['Chốt 3 · Bàn giao khoa','Người giao + đại diện khoa','Mở gói, đếm theo danh sách người mặc. Ký biên bản có từng dòng chiếc.','Bắt buộc tick Đủ / Thiếu cho từng người mặc trước khi ký. Thiếu thì chiếc sang Thất lạc.'],
+['Chốt 4 · Phát người mặc','Đại diện khoa hoặc nhân viên công ty','Quét thẻ bài, người mặc ký nhận trên app (hoặc ký giấy, chụp ảnh tải lên).','Mốc Giao đủ chỉ đánh khi mọi chiếc đã phát. Người mặc vắng: giữ ở Đã bàn giao khoa.']];
+document.getElementById('chk').innerHTML=chk.map(r=>`<tr><td><span class="tag">${esc(r[0])}</span></td><td>${esc(r[1])}</td><td>${esc(r[2])}</td><td>${esc(r[3])}</td></tr>`).join('');
+
+const DEF='<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker><marker id="ahr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--red)"/></marker></defs>';
+const K={n:['var(--line)','var(--sf)'],m:['var(--blue)','var(--blue50)'],r:['var(--red)','var(--red50)'],g:['var(--grn)','var(--sf)']};
+const box=(x,y,w,h,t,sub,k='n')=>{const[c,f]=K[k];const cy=y+h/2;return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="7" fill="${f}" stroke="${c}" stroke-width="${k=='n'?1.5:2}"/>`+(sub?`<text x="${x+12}" y="${cy-4}" font-size="14" font-weight="700" fill="currentColor">${esc(t)}</text><text x="${x+12}" y="${cy+14}" font-size="12" fill="var(--ink2)">${esc(sub)}</text>`:`<text x="${x+12}" y="${cy+5}" font-size="14" font-weight="700" fill="currentColor">${esc(t)}</text>`)};
+const dia=(cx,cy,w,h,t)=>`<polygon points="${cx},${cy-h/2} ${cx+w/2},${cy} ${cx},${cy+h/2} ${cx-w/2},${cy}" fill="var(--sf)" stroke="currentColor" stroke-width="1.5"/><text x="${cx}" y="${cy+5}" font-size="14" font-weight="700" text-anchor="middle" fill="currentColor">${esc(t)}</text>`;
+const ln=(pts,o={})=>`<polyline points="${pts.map(p=>p.join(',')).join(' ')}" fill="none" stroke="${o.red?'var(--red)':'currentColor'}" stroke-width="1.6" ${o.dash?'stroke-dasharray="5 4"':''} marker-end="url(#${o.red?'ahr':'ah'})"/>`;
+const lb=(x,y,t,o={})=>`<text x="${x}" y="${y}" font-size="12" ${o.a?`text-anchor="${o.a}"`:''} fill="${o.red?'var(--red)':'var(--ink2)'}" font-weight="${o.b?700:400}">${esc(t)}</text>`;
+
+/* Hình 1 */
+const cols=[20,340,660],W=280,H=50,Y0=56,ST=64,ry=i=>Y0+i*ST;
+const c1=[['1. Tạo đơn','Kinh doanh','m'],['2. Nhập người mặc','QL đơn may'],['3. Kiểm tra món, ghi chú','QL đơn may'],['4. Phân công đo','QL đơn may'],['5. Đo bằng App đo','Nhân viên đo'],['6. Duyệt số đo','Người duyệt'],['7. Chốt danh sách','QL đơn may','m']];
+const c2=[['8. Duyệt phòng mẫu','Kỹ thuật / GĐ SX','m'],['9. Nhập vải còn thiếu','Kho · chỉ khi thiếu vải'],['10. Phát lệnh cắt','GĐ SX · tạo mã từng chiếc','m'],['11. Chia việc cắt','Tổ trưởng cắt'],['12. Cắt, báo số lượng','Thợ cắt'],['13. Nhập vải thực dùng','Tổ trưởng cắt / Kho']];
+const c3=[['14. Giao, nhận gia công','QL đơn may','m'],['15. Hoàn thiện','Tổ hoàn thiện'],['16. Kiểm hàng (QC)','QC · Sửa ↺ · Hủy → cắt bổ sung'],['Chốt 1–2: quét gói, xuất kho','Kho · mới','r'],['17. Giao: ký theo người mặc','Kho · Chốt 3–4 · thiếu → Hình 2','r'],['Đóng đơn','Chỉ khi mọi chiếc đã ký nhận','m']];
+let s=DEF;
+['Phần 1 · Chuẩn bị','Phần 2 · Sản xuất','Phần 3 · Hoàn thiện, giao'].forEach((t,i)=>s+=`<text x="${cols[i]}" y="22" font-size="15" font-weight="700" fill="var(--blue)">${t}</text>`);
+[c1,c2,c3].forEach((c,ci)=>c.forEach((b,i)=>{s+=box(cols[ci],ry(i),W,H,b[0],b[1],b[2]||'n');if(i<c.length-1)s+=ln([[cols[ci]+W/2,ry(i)+H],[cols[ci]+W/2,ry(i+1)-2]])}));
+const cx=i=>cols[i]+W/2;
+s+=ln([[cx(0),ry(6)+H],[cx(0),ry(6)+H+14],[324,ry(6)+H+14],[324,38],[cx(1),38],[cx(1),Y0-2]]);
+s+=ln([[cx(1),ry(5)+H],[cx(1),ry(5)+H+14],[644,ry(5)+H+14],[644,38],[cx(2),38],[cx(2),Y0-2]]);
+s+=ln([[300,ry(5)+H/2],[312,ry(5)+H/2],[312,ry(4)+H/2],[302,ry(4)+H/2]],{dash:1});
+s+=lb(296,ry(5)-4,'Trả lại, đo lại',{a:'end'});
+s+=ln([[940,ry(2)+H/2],[952,ry(2)+H/2],[952,ry(0)+H/2],[942,ry(0)+H/2]],{dash:1});
+s+=lb(958,ry(1)+H/2+4,'Sửa');
+document.getElementById('f1').innerHTML=s;
+
+/* Hình 2 */
+const mx=30,mw=320,bx=470,bw=320,sx=810,sw=140,mc=mx+mw/2,bc=bx+bw/2,h=56;
+s=DEF;
+s+=`<text x="${mx}" y="22" font-size="15" font-weight="700" fill="var(--blue)">Đường đi bình thường</text><text x="${bx}" y="22" font-size="15" font-weight="700" fill="var(--red)">Khi thiếu hoặc mất hàng</text>`;
+const M=[[40,'16. QC đạt','Chiếc vào danh sách gói của khoa','g'],[120,'Chốt 1 · Đóng gói','Quét QR từng chiếc, đủ mới niêm phong','r'],[200,'Chốt 2 · Xuất kho','Quét nhãn gói lên xe, khớp phiếu giao','r'],[280,'Chốt 3 · Bàn giao khoa','Đếm theo danh sách, ký từng dòng','r']];
+M.forEach((b,i)=>{s+=box(mx,b[0],mw,h,b[1],b[2],b[3]);s+=ln([[mc,b[0]+h],[mc,(M[i+1]?M[i+1][0]:365)-2]])});
+s+=dia(mc,400,200,70,'Đủ chiếc?');
+s+=ln([[mc,435],[mc,468]])+lb(mc+8,456,'Đủ');
+s+=box(mx,470,mw,h,'Chốt 4 · Phát người mặc','Quét thẻ bài, người mặc ký nhận','r');
+s+=ln([[mc,526],[mc,558]]);
+s+=dia(mc,595,220,70,'Người mặc nhận đủ?');
+s+=ln([[mc,630],[mc,668]])+lb(mc+8,652,'Đủ');
+s+=box(mx,670,mw,h,'Giao đủ → Đóng đơn','Mọi chiếc, kể cả -L, đã ký','m');
+/* nhánh */
+s+=box(bx,330,bw,h,'Khách báo mất sau khi ký','QL đơn may bấm Báo mất','n');
+s+=box(bx,470,bw,h,'Thất lạc – chờ tìm','Đơn chưa đóng, báo QL đơn may','r');
+s+=ln([[mc+100,400],[450,400],[450,486],[bx-2,486]],{red:1})+lb(mc+108,393,'Thiếu',{red:1,b:1});
+s+=ln([[mc+110,595],[450,595],[450,512],[bx-2,512]],{red:1})+lb(mc+118,588,'Thiếu',{red:1,b:1});
+s+=ln([[bc,386],[bc,468]],{red:1});
+s+=box(bx,560,bw,h,'Tìm trong 48 giờ','Theo lần quét cuối: kho, xe, xưởng','n');
+s+=ln([[bc,526],[bc,558]]);
+s+=dia(bc,680,180,70,'Tìm thấy?');
+s+=box(sx,652,sw,h,'Về Chờ giao','Giao lại từ Chốt 2','g');
+s+=ln([[bc+90,680],[sx-2,680]])+lb(bc+98,672,'Có');
+s+=ln([[bc,715],[bc,758]])+lb(bc+8,740,'Không');
+s+=box(bx,760,bw,h,'Xác nhận mất','Trách nhiệm theo lần quét cuối','n');
+s+=ln([[bc-80,816],[bc-80,848]])+ln([[bc+80,816],[bc+80,848]]);
+s+=box(bx,850,155,h,'Trước khi ký','Công ty chịu, miễn phí','n');
+s+=box(bx+165,850,155,h,'Người mặc đã ký','Có phí, đơn bổ sung','n');
+s+=ln([[bc-80,906],[bc-80,938]])+ln([[bc+80,906],[bc+80,938]]);
+s+=box(bx,940,bw,h,'Tạo chiếc -L1, may lại','Cùng thẻ bài, số đo đã duyệt; lệnh cắt bổ sung','r');
+s+=ln([[bc,996],[bc,1020],[12,1020],[12,148],[mx-2,148]],{red:1,dash:1});
+s+=lb(20,1012,'Cắt → gia công → hoàn thiện → QC → gói bổ sung',{red:1,b:1});
+document.getElementById('f2').innerHTML=s;
+}
+</script>
+</body>
+</html>
